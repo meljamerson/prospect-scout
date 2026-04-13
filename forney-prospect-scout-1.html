@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prospect Scout">
+<title>Forney Prospect Scout</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#111;color:#f0f0f0;min-height:100vh;padding:0 0 80px}
+  .header{background:#B52025;padding:16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100}
+  .header-icon{width:36px;height:36px;background:rgba(255,255,255,0.2);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .header-icon svg{width:20px;height:20px;fill:white}
+  .header-title{font-size:17px;font-weight:600;color:white}
+  .header-sub{font-size:12px;color:rgba(255,255,255,0.75)}
+  .pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;margin-right:6px;flex-shrink:0}
+  .pulse.off{background:#888;animation:none}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0.25}}
+  .pulse.on{animation:blink 1.4s infinite}
+  .section{padding:14px 16px 0}
+  .section-label{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.07em;margin-bottom:8px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 16px}
+  .stat{background:#1e1e1e;border-radius:10px;padding:10px 8px;text-align:center}
+  .stat-val{font-size:22px;font-weight:700;color:#fff}
+  .stat-lbl{font-size:10px;color:#888;margin-top:2px}
+  .gps-bar{margin:0 16px 12px;background:#1e1e1e;border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:8px;font-size:13px;color:#aaa}
+  .radius-row{display:flex;align-items:center;gap:10px;padding:0 16px 12px}
+  .radius-row label{font-size:13px;color:#aaa;white-space:nowrap}
+  .radius-row input[type=range]{flex:1;accent-color:#B52025}
+  .radius-val{font-size:14px;font-weight:600;color:#fff;min-width:40px}
+  .cats{display:flex;flex-wrap:wrap;gap:7px;padding:0 16px 14px}
+  .cat{font-size:12px;padding:5px 12px;border-radius:20px;border:1px solid #333;background:#1e1e1e;color:#aaa;cursor:pointer;user-select:none}
+  .cat.on{background:#B52025;color:white;border-color:#B52025}
+  .controls{display:flex;gap:8px;padding:0 16px 14px;flex-wrap:wrap}
+  .btn{flex:1;min-width:80px;padding:12px 8px;border-radius:10px;font-size:14px;font-weight:600;border:none;cursor:pointer;text-align:center}
+  .btn-start{background:#B52025;color:white}
+  .btn-stop{background:#333;color:#f0f0f0}
+  .btn-scan{background:#1e3a5f;color:#7eb8f7}
+  .btn-clear{background:#1e1e1e;color:#aaa}
+  .btn:disabled{opacity:0.4}
+  .log{font-size:12px;color:#666;padding:0 16px 10px;min-height:18px}
+  .divider{height:1px;background:#222;margin:4px 16px 14px}
+  .prospect-list{display:flex;flex-direction:column;gap:10px;padding:0 16px}
+  .card{background:#1e1e1e;border-radius:12px;padding:14px;border:1px solid #2a2a2a}
+  .card.fresh{border-color:#B52025}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:4px}
+  .card-name{font-size:15px;font-weight:600;color:#fff}
+  .card-type{font-size:11px;padding:3px 8px;border-radius:6px;background:#2a2a2a;color:#888;white-space:nowrap;flex-shrink:0}
+  .card-addr{font-size:13px;color:#888;margin-bottom:8px}
+  .card-details{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+  .card-detail{font-size:12px;color:#888}
+  .card-detail a{color:#7eb8f7;text-decoration:none}
+  .card-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .mini{font-size:12px;padding:6px 12px;border-radius:7px;border:1px solid #333;background:#2a2a2a;color:#ccc;cursor:pointer}
+  .mini.add{color:#4ade80;border-color:#4ade80}
+  .mini.added{color:#888;border-color:#333}
+  .mini.enrich{color:#f0a500;border-color:#f0a500}
+  .empty{text-align:center;padding:40px 20px;color:#555;font-size:14px}
+  .export-section{padding:0 16px}
+  .export-input{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#1e1e1e;color:#f0f0f0;font-size:13px;margin-bottom:10px;font-family:monospace}
+  .export-input::placeholder{color:#555}
+  .export-btns{display:flex;gap:8px}
+  .btn-export{flex:1;padding:12px;border-radius:10px;background:#B52025;color:white;font-size:14px;font-weight:600;border:none;cursor:pointer}
+  .btn-csv{flex:1;padding:12px;border-radius:10px;background:#1e1e1e;color:#aaa;font-size:14px;font-weight:600;border:1px solid #333;cursor:pointer}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#333;color:white;padding:12px 20px;border-radius:10px;font-size:14px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:9999;white-space:nowrap}
+  .toast.show{opacity:1}
+  .owner-badge{font-size:11px;color:#f0a500;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">
+    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+  </div>
+  <div>
+    <div class="header-title">Forney Prospect Scout</div>
+    <div class="header-sub">Welding &amp; metalworking leads along your route</div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-val" id="cnt-found">0</div><div class="stat-lbl">Found</div></div>
+  <div class="stat"><div class="stat-val" id="cnt-added">0</div><div class="stat-lbl">Added</div></div>
+  <div class="stat"><div class="stat-val" id="cnt-scans">0</div><div class="stat-lbl">Scans</div></div>
+  <div class="stat"><div class="stat-val" id="cnt-gps" style="font-size:13px;padding-top:4px">Idle</div><div class="stat-lbl">GPS</div></div>
+</div>
+
+<div class="gps-bar">
+  <span class="pulse off" id="pulse"></span>
+  <span id="gps-label">Tap Start Driving to begin</span>
+</div>
+
+<div class="section"><div class="section-label">Search radius</div></div>
+<div class="radius-row">
+  <label>Radius</label>
+  <input type="range" id="radius" min="0.25" max="5" step="0.25" value="1">
+  <span class="radius-val" id="radius-val">1 mi</span>
+</div>
+
+<div class="section"><div class="section-label">Prospect categories</div></div>
+<div class="cats" id="cats"></div>
+
+<div class="controls">
+  <button class="btn btn-start" id="btn-start">&#9654; Start</button>
+  <button class="btn btn-stop" id="btn-stop" disabled>&#9632; Stop</button>
+  <button class="btn btn-scan" id="btn-scan" disabled>&#128269; Scan</button>
+  <button class="btn btn-clear" id="btn-clear">Clear</button>
+</div>
+
+<div class="log" id="log"></div>
+<div class="divider"></div>
+
+<div class="section"><div class="section-label">Prospects &nbsp;<span id="badge" style="background:#B52025;color:white;font-size:11px;padding:2px 7px;border-radius:10px">0</span></div></div>
+<div style="height:10px"></div>
+<div class="prospect-list" id="prospect-list"><div class="empty">Start driving to discover nearby prospects</div></div>
+
+<div style="height:20px"></div>
+<div class="divider"></div>
+<div class="section"><div class="section-label">Export to Google Sheets</div></div>
+<div style="height:10px"></div>
+<div class="export-section">
+  <div style="font-size:12px;color:#666;margin-bottom:8px">Paste your Google Apps Script Web App URL below</div>
+  <input class="export-input" type="url" id="sheet-url" placeholder="https://script.google.com/macros/s/YOUR_ID/exec">
+  <div class="export-btns">
+    <button class="btn-export" id="btn-export">&#8599; Export to Sheet</button>
+    <button class="btn-csv" id="btn-csv">Copy CSV</button>
+  </div>
+</div>
+<div style="height:30px"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = [
+  {key:'auto_repair',label:'Auto repair',q:'auto repair shop'},
+  {key:'auto_body',label:'Auto body',q:'auto body shop'},
+  {key:'welding',label:'Welding shop',q:'welding shop'},
+  {key:'fabrication',label:'Fabrication',q:'metal fabrication'},
+  {key:'machine_shop',label:'Machine shop',q:'machine shop'},
+  {key:'farm_supply',label:'Farm supply',q:'farm supply store'},
+  {key:'tractor',label:'Tractor / equipment',q:'tractor equipment dealer'},
+  {key:'construction',label:'Construction',q:'construction company'},
+  {key:'hvac',label:'HVAC',q:'HVAC contractor'},
+  {key:'pipeline',label:'Pipeline / oilfield',q:'pipeline oilfield services'},
+  {key:'hardware',label:'Hardware / industrial',q:'industrial supply hardware'},
+];
+
+let active = new Set(['auto_repair','auto_body','welding','fabrication','machine_shop','farm_supply']);
+let prospects = [], added = [], scans = 0, watchId = null, interval = null, lastPos = null, lastScanPos = null, busy = false;
+
+// Load saved data
+try { prospects = JSON.parse(localStorage.getItem('fp_prospects')||'[]'); } catch(e){}
+try { added = JSON.parse(localStorage.getItem('fp_added')||'[]'); } catch(e){}
+try { document.getElementById('sheet-url').value = localStorage.getItem('fp_url')||''; } catch(e){}
+
+function save(){
+  try{localStorage.setItem('fp_prospects',JSON.stringify(prospects));localStorage.setItem('fp_added',JSON.stringify(added));}catch(e){}
+}
+
+// Build category chips
+const catsEl = document.getElementById('cats');
+CATS.forEach(c=>{
+  const el = document.createElement('span');
+  el.className = 'cat'+(active.has(c.key)?' on':'');
+  el.textContent = c.label;
+  el.onclick = ()=>{ active.has(c.key)?active.delete(c.key):active.add(c.key); el.classList.toggle('on'); };
+  catsEl.appendChild(el);
+});
+
+document.getElementById('radius').oninput = function(){ document.getElementById('radius-val').textContent = this.value+' mi'; };
+
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+function log(msg){ document.getElementById('log').textContent=msg; }
+
+function updateStats(){
+  document.getElementById('cnt-found').textContent = prospects.length;
+  document.getElementById('cnt-added').textContent = added.length;
+  document.getElementById('cnt-scans').textContent = scans;
+  document.getElementById('badge').textContent = prospects.length;
+}
+
+function dist(a,b){
+  const R=6371000, dLat=(b.latitude-a.latitude)*Math.PI/180, dLon=(b.longitude-a.longitude)*Math.PI/180;
+  return R*2*Math.atan2(Math.sqrt(Math.sin(dLat/2)**2+Math.cos(a.latitude*Math.PI/180)*Math.cos(b.latitude*Math.PI/180)*Math.sin(dLon/2)**2),Math.sqrt(1-Math.sin(dLat/2)**2-Math.cos(a.latitude*Math.PI/180)*Math.cos(b.latitude*Math.PI/180)*Math.sin(dLon/2)**2));
+}
+
+async function scan(lat,lng){
+  if(busy) return;
+  busy=true;
+  const radius=parseFloat(document.getElementById('radius').value);
+  const queries=[...active].map(k=>CATS.find(c=>c.key===k)).filter(Boolean);
+  if(!queries.length){busy=false;return;}
+  log('Scanning '+queries.length+' categories within '+radius+' mi...');
+  const vbox=[lng-radius*0.015,lat+radius*0.015,lng+radius*0.015,lat-radius*0.015].join(',');
+  for(const cat of queries){
+    try{
+      const url='https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:cat.q,format:'json',limit:'8',addressdetails:'1',extratags:'1',lat,lon:lng,bounded:'0',viewbox:vbox});
+      const res=await fetch(url,{headers:{'Accept-Language':'en','User-Agent':'ForneyProspectScout/1.0'}});
+      const data=await res.json();
+      for(const p of data){
+        const id=p.osm_id+'_'+p.osm_type;
+        if(prospects.find(x=>x.id===id)) continue;
+        const name=p.namedetails?.name||p.display_name.split(',')[0];
+        if(!name||name.length<3) continue;
+        const addr=[p.address?.house_number,p.address?.road,p.address?.city||p.address?.town,p.address?.state,p.address?.postcode].filter(Boolean).join(', ');
+        prospects.push({id,name,address:addr,phone:p.extratags?.phone||p.extratags?.['contact:phone']||'',website:p.extratags?.website||p.extratags?.['contact:website']||'',email:p.extratags?.email||p.extratags?.['contact:email']||'',category:cat.label,lat:p.lat,lng:p.lon,owner:'',fresh:true});
+      }
+    }catch(e){}
+    await new Promise(r=>setTimeout(r,350));
+  }
+  scans++;
+  save();
+  updateStats();
+  render();
+  log('Scan complete — '+prospects.length+' total prospects.');
+  busy=false;
+}
+
+function render(){
+  const el=document.getElementById('prospect-list');
+  if(!prospects.length){el.innerHTML='<div class="empty">No prospects yet. Start driving!</div>';return;}
+  el.innerHTML='';
+  [...prospects].reverse().forEach(p=>{
+    const inAdded=added.find(a=>a.id===p.id);
+    const card=document.createElement('div');
+    card.className='card'+(p.fresh?' fresh':'');
+    card.innerHTML=`
+      <div class="card-top"><span class="card-name">${p.name}</span><span class="card-type">${p.category}</span></div>
+      ${p.owner?`<div class="owner-badge">&#128100; ${p.owner}</div>`:''}
+      <div class="card-addr">${p.address||'Address not listed'}</div>
+      <div class="card-details">
+        ${p.phone?`<span class="card-detail">&#9742; <a href="tel:${p.phone}">${p.phone}</a></span>`:''}
+        ${p.website?`<span class="card-detail">&#127760; <a href="${p.website}" target="_blank">website</a></span>`:''}
+        ${p.email?`<span class="card-detail">&#9993; ${p.email}</span>`:''}
+      </div>
+      <div class="card-actions">
+        <button class="mini ${inAdded?'added':'add'}" onclick="toggleAdd('${p.id}')">${inAdded?'&#10003; Added':'+ Add'}</button>
+        <button class="mini enrich" onclick="enrich('${p.id}')">&#10024; AI enrich</button>
+        <button class="mini" onclick="removeP('${p.id}')">Remove</button>
+      </div>`;
+    el.appendChild(card);
+    setTimeout(()=>{p.fresh=false;},4000);
+  });
+}
+
+function toggleAdd(id){
+  const p=prospects.find(x=>x.id===id);
+  if(!p) return;
+  const idx=added.findIndex(x=>x.id===id);
+  if(idx>-1){added.splice(idx,1);toast('Removed from list');}
+  else{added.push({...p});toast('Added: '+p.name);}
+  save(); updateStats(); render();
+}
+
+function removeP(id){
+  prospects=prospects.filter(x=>x.id!==id);
+  added=added.filter(x=>x.id!==id);
+  save(); updateStats(); render();
+}
+
+async function enrich(id){
+  const p=prospects.find(x=>x.id===id);
+  if(!p) return;
+  log('AI enriching: '+p.name+'...');
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:500,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:`Find contact info for "${p.name}" at "${p.address}". Return ONLY JSON with keys: owner, phone, email, website. No markdown.`}]
+      })
+    });
+    const data=await resp.json();
+    const text=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+    const info=JSON.parse(text.replace(/```json|```/g,'').trim());
+    if(info.phone&&!p.phone) p.phone=info.phone;
+    if(info.email&&!p.email) p.email=info.email;
+    if(info.website&&!p.website) p.website=info.website;
+    if(info.owner) p.owner=info.owner;
+    save(); render(); toast('Enriched: '+p.name);
+  }catch(e){toast('Could not enrich — try again');}
+  log('');
+}
+
+document.getElementById('btn-start').onclick=function(){
+  if(!navigator.geolocation){toast('GPS not available');return;}
+  watchId=navigator.geolocation.watchPosition(pos=>{
+    lastPos=pos;
+    document.getElementById('gps-label').textContent='GPS: '+pos.coords.latitude.toFixed(4)+', '+pos.coords.longitude.toFixed(4)+' (±'+Math.round(pos.coords.accuracy)+'m)';
+    document.getElementById('cnt-gps').textContent='Active';
+    document.getElementById('pulse').className='pulse on';
+  },err=>{
+    log('GPS error: '+err.message);
+    document.getElementById('cnt-gps').textContent='Error';
+  },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+
+  interval=setInterval(()=>{
+    if(!lastPos) return;
+    const moved=!lastScanPos||dist(lastPos.coords,lastScanPos)>400;
+    if(moved){lastScanPos=lastPos.coords;scan(lastPos.coords.latitude,lastPos.coords.longitude);}
+  },30000);
+
+  this.disabled=true;
+  document.getElementById('btn-stop').disabled=false;
+  document.getElementById('btn-scan').disabled=false;
+  log('Tracking started. Auto-scanning every 30s or when you move 400m.');
+};
+
+document.getElementById('btn-stop').onclick=function(){
+  if(watchId!==null) navigator.geolocation.clearWatch(watchId);
+  clearInterval(interval);
+  watchId=null;interval=null;
+  document.getElementById('btn-start').disabled=false;
+  this.disabled=true;
+  document.getElementById('btn-scan').disabled=true;
+  document.getElementById('pulse').className='pulse off';
+  document.getElementById('cnt-gps').textContent='Off';
+  log('Tracking stopped.');
+};
+
+document.getElementById('btn-scan').onclick=function(){
+  if(!lastPos){toast('Waiting for GPS fix...');return;}
+  scan(lastPos.coords.latitude,lastPos.coords.longitude);
+};
+
+document.getElementById('btn-clear').onclick=function(){
+  if(!confirm('Clear all prospects?')) return;
+  prospects=[];added=[];save();updateStats();render();toast('List cleared');
+};
+
+document.getElementById('sheet-url').oninput=function(){
+  try{localStorage.setItem('fp_url',this.value);}catch(e){}
+};
+
+document.getElementById('btn-export').onclick=async function(){
+  const url=document.getElementById('sheet-url').value.trim();
+  if(!url){toast('Enter your Apps Script URL first');return;}
+  const src=added.length?added:prospects;
+  if(!src.length){toast('No prospects to export');return;}
+  log('Exporting...');
+  try{
+    await fetch(url,{method:'POST',body:JSON.stringify({prospects:src}),headers:{'Content-Type':'application/json'},mode:'no-cors'});
+    toast('Sent to Google Sheet!');
+  }catch(e){toast('Export failed — check your URL');}
+  log('');
+};
+
+function toCSV(list){
+  const h=['Name','Address','Phone','Email','Website','Owner/Manager','Category'];
+  const rows=list.map(p=>[p.name,p.address,p.phone,p.email,p.website,p.owner,p.category].map(v=>'"'+(v||'').replace(/"/g,'""')+'"').join(','));
+  return[h.join(','),...rows].join('\n');
+}
+
+document.getElementById('btn-csv').onclick=function(){
+  const src=added.length?added:prospects;
+  if(!src.length){toast('No prospects yet');return;}
+  navigator.clipboard.writeText(toCSV(src)).then(()=>toast('CSV copied!'));
+};
+
+updateStats();
+render();
+</script>
+</body>
+</html>
